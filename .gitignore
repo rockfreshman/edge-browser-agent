@@ -1,0 +1,14 @@
+# 打包产物、签名密钥、依赖
+dist/
+node_modules/
+
+# 签名密钥（决定扩展 ID，绝不能进仓库）
+*.pem
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log

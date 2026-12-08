@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Fixture · 浏览器助手自测页</title>
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; margin: 0; padding: 24px; }
+  h1 { font-size: 24px; }
+  .row { margin: 12px 0; }
+  input, select, button { font-size: 16px; padding: 8px; }
+  #tall { height: 1800px; background: linear-gradient(#fff, #eee); }
+  #share {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 64px; height: 64px; padding: 0; border: 0; border-radius: 50%;
+    background: #eef4ff; cursor: pointer; z-index: 9;
+  }
+  #share:hover { background: #dbe7ff; }
+</style>
+</head>
+<body>
+  <h1>自测页面</h1>
+  <p id="intro">这是一段正文，用来检查 read_text 能不能读到页面文字。</p>
+
+  <div class="row"><input id="q" type="search" placeholder="搜索词" aria-label="搜索框"></div>
+  <div class="row"><button id="go" type="button">提交</button></div>
+  <div class="row"><button id="danger" type="button">删除这个账号</button></div>
+  <div class="row">
+    <select id="pick" aria-label="选择">
+      <option>北京</option>
+      <option>上海</option>
+      <option>广州</option>
+    </select>
+  </div>
+  <div class="row"><output id="out">未点击</output></div>
+  <div class="row"><output id="log">无按键</output></div>
+  <div class="row"><output id="iconOut">未点图标</output></div>
+
+  <!-- 正中间的图标按钮：没有文字，只有 svg，用于测图标识别和相对坐标点击 -->
+  <button id="share" aria-label="分享" title="分享这个页面">
+    <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
+      <circle cx="18" cy="5" r="3" fill="#2563eb"></circle>
+      <circle cx="6" cy="12" r="3" fill="#2563eb"></circle>
+      <circle cx="18" cy="19" r="3" fill="#2563eb"></circle>
+      <path d="M8.6 10.7 15.4 6.3M8.6 13.3 15.4 17.7" stroke="#2563eb" stroke-width="1.6"></path>
+    </svg>
+  </button>
+
+  <div id="tall"></div>
+
+  <script>
+    const out = document.getElementById('out');
+    document.getElementById('go').addEventListener('click', () => {
+      out.textContent = 'clicked';
+    });
+    document.getElementById('share').addEventListener('click', () => {
+      document.getElementById('iconOut').textContent = 'shared';
+    });
+    document.getElementById('q').addEventListener('keydown', (e) => {
+      document.getElementById('log').textContent = 'key:' + e.key;
+    });
+  </script>
+</body>
+</html>

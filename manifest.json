@@ -1,0 +1,32 @@
+{
+  "manifest_version": 3,
+  "name": "浏览器助手 · Browser Agent",
+  "version": "0.1.0",
+  "description": "让 DeepSeek 看见当前网页并用真实的鼠标键盘操作 Edge：截图观察 + CDP 输入事件。",
+  "minimum_chrome_version": "116",
+  "permissions": ["debugger", "tabs", "sidePanel", "storage", "offscreen"],
+  "host_permissions": ["<all_urls>"],
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "side_panel": {
+    "default_path": "sidepanel/panel.html"
+  },
+  "options_page": "options/options.html",
+  "action": {
+    "default_title": "打开浏览器助手"
+  },
+  "commands": {
+    "_execute_action": {
+      "suggested_key": { "default": "Ctrl+Shift+Y" },
+      "description": "打开浏览器助手侧边栏"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

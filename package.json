@@ -1,0 +1,13 @@
+{
+  "name": "edge-browser-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Edge 扩展：让 DeepSeek 看见网页并用真实鼠标键盘操作（CDP）",
+  "scripts": {
+    "test": "node tests/unit.test.mjs",
+    "e2e": "node tests/e2e.mjs",
+    "pack": "node tools/pack.mjs",
+    "test:package": "node tests/package-e2e.mjs"
+  }
+}

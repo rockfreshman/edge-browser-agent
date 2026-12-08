@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>浏览器助手 · 设置</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="page">
+    <header class="head">
+      <h1>浏览器助手</h1>
+      <p class="sub">模型看网页、用真实鼠标键盘操作 Edge。模型来源可换：DeepSeek 官方、OpenCode 网关，或任何 OpenAI 兼容接口。</p>
+    </header>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>模型来源</h2>
+        <div class="head-actions">
+          <button id="addBlank" class="btn ghost small" type="button">+ 空白来源</button>
+          <button id="addDeepseek" class="btn ghost small" type="button">+ DeepSeek</button>
+          <button id="addOpencode" class="btn ghost small" type="button">+ OpenCode Go</button>
+        </div>
+      </div>
+      <p class="active-line">当前使用：<strong id="activeInfo">—</strong> <span class="dim">（在侧边栏右上角切换）</span></p>
+      <div id="providers"></div>
+      <p class="hint block-hint">
+        只支持 OpenAI 兼容的 <code>/chat/completions</code>（含 tool calls + 图片输入）。Key 存在本机
+        <code>chrome.storage.local</code>，不参与浏览器账号同步。
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>行为</h2>
+
+      <label class="field">
+        <span class="label">最大步数</span>
+        <span class="control"><input id="maxSteps" type="number" min="3" max="80" step="1"></span>
+        <span class="hint">一个任务最多做多少次「观察 → 动作」。防止跑飞和烧 token。</span>
+      </label>
+
+      <label class="field">
+        <span class="label">观察内容</span>
+        <span class="control inline">
+          <input id="showOutline" type="checkbox">
+          <span class="inline-text">截图之外附上可交互元素清单（更准，推荐）</span>
+        </span>
+      </label>
+
+      <label class="field">
+        <span class="label">坐标网格</span>
+        <span class="control inline">
+          <input id="drawGrid" type="checkbox">
+          <span class="inline-text">在截图上画 100px 网格和刻度，帮助模型估坐标</span>
+        </span>
+      </label>
+
+      <label class="field">
+        <span class="label">危险操作</span>
+        <span class="control inline">
+          <input id="confirmRisky" type="checkbox">
+          <span class="inline-text">点「支付 / 下单 / 删除」这类按钮前先问我（强建议开启）</span>
+        </span>
+      </label>
+
+      <label class="field">
+        <span class="label">动作后等待</span>
+        <span class="control"><input id="settleMs" type="number" min="0" max="3000" step="50"> <span class="unit">ms</span></span>
+        <span class="hint">每个动作后等页面稳定多久。慢网站可以调到 800~1200。</span>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>思考模式（仅 DeepSeek 官方）</h2>
+      <label class="field">
+        <span class="label">深度思考</span>
+        <span class="control inline">
+          <input id="thinking" type="checkbox">
+          <span class="inline-text">开启（多步任务更稳，但更慢、更贵）</span>
+        </span>
+        <span class="hint">只对「额外参数 thinking」勾选了的来源生效；OpenCode 网关默认不勾，发了会被拒。</span>
+      </label>
+      <label class="field">
+        <span class="label">思考强度</span>
+        <span class="control">
+          <select id="thinkingEffort">
+            <option value="low">low（快）</option>
+            <option value="high">high</option>
+            <option value="max">max（最慢最细）</option>
+          </select>
+        </span>
+      </label>
+    </section>
+
+    <section class="card">
+      <h2>MCP 桥接（外部 agent 驱动）</h2>
+      <p class="hint">
+        开启后，opencode / DSH / Claude Code 这类 agent 可以通过 MCP 直接驱动这个浏览器。
+        侧边栏里内置的助手照常可用，但两者不要同时占用同一个标签页。
+      </p>
+
+      <label class="field">
+        <span class="label">启用</span>
+        <span class="control inline">
+          <input id="bridgeEnabled" type="checkbox">
+          <span class="inline-text">开着才会响应 MCP 调用</span>
+        </span>
+      </label>
+
+      <label class="field">
+        <span class="label">端口</span>
+        <span class="control"><input id="bridgePort" type="number" min="1024" max="65535" step="1"></span>
+        <span class="hint">必须和 mcp/server.mjs 的 <code>--port</code> 一致，默认 8766。</span>
+      </label>
+
+      <label class="field">
+        <span class="label">令牌</span>
+        <span class="control">
+          <input id="bridgeToken" type="text" spellcheck="false" placeholder="留空 = 不校验（仅监听 127.0.0.1）">
+          <button id="genToken" class="mini" type="button">生成</button>
+        </span>
+        <span class="hint">本机任何进程知道端口 + 令牌就能驱动浏览器，建议生成一个。</span>
+      </label>
+
+      <div class="field">
+        <span class="label">状态</span>
+        <span class="control">
+          <span id="bridgeState" class="bridge-state">—</span>
+          <button id="refreshBridge" class="mini" type="button">刷新</button>
+        </span>
+      </div>
+
+      <div class="field">
+        <span class="label">启动命令</span>
+        <span class="control">
+          <pre id="bridgeCmd" class="cmd"></pre>
+          <button id="copyCmd" class="mini" type="button">复制</button>
+        </span>
+        <span class="hint">把这条命令填进 MCP 客户端的 stdio 配置；改端口/令牌后要一起改。</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>怎么用</h2>
+      <ol class="steps">
+        <li>先给一个来源填上 Base URL、API Key，点模型行上的「测」跑一次连通性 + 看图探测。</li>
+        <li>点 Edge 工具栏上的扩展图标（地址栏右边的拼图图标 → 浏览器助手），侧边栏就会打开；也可以按 <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Y</kbd>。</li>
+        <li>在侧边栏右上角选来源和模型，写清楚要在当前页做什么，回车。</li>
+        <li>它开始操作时，Edge 顶部会出现「正在调试此浏览器」的提示条 —— 这是 chrome.debugger 的正常提示，任务结束后自动消失。</li>
+        <li>随时按侧边栏的「停止」可以立刻打断。</li>
+      </ol>
+      <div class="actions">
+        <button id="openBing" class="btn primary" type="button">打开 Bing 试用</button>
+        <button id="openPanel" class="btn ghost" type="button">打开侧边栏</button>
+      </div>
+    </section>
+
+    <section class="card note">
+      <h2>边界与安全</h2>
+      <ul>
+        <li>它只能操作网页内容，碰不到浏览器地址栏、下载弹窗、系统文件选择框、支付密码弹窗。</li>
+        <li>截图和页面内容会发给你配置的模型来源。OpenCode 网关会在请求里带 <code>x-opencode-session</code> 会话头（值留空时每次运行自动生成）。</li>
+        <li>跨域 iframe 里的控件可以「点」（坐标真实），但不会出现在元素清单里。</li>
+        <li>需要调试权限（chrome.debugger）：同一标签页开着 F12 时无法附着，先关掉 DevTools。</li>
+      </ul>
+    </section>
+
+    <footer class="foot">
+      <span id="saveState" class="save-state"></span>
+      <div class="spacer"></div>
+      <button id="reset" class="btn ghost" type="button">恢复默认</button>
+      <button id="save" class="btn primary" type="button">保存</button>
+    </footer>
+  </main>
+  <script type="module" src="options.js"></script>
+</body>
+</html>

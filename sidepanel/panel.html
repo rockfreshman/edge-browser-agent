@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>浏览器助手</title>
+  <link rel="stylesheet" href="panel.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" id="dot"></span>
+      <span>浏览器助手</span>
+    </div>
+    <div class="spacer"></div>
+    <select id="model" class="model-select" title="模型来源 / 模型"></select>
+    <button id="btn-settings" class="icon-btn" title="设置">⚙</button>
+  </header>
+
+  <div class="target" id="target">
+    <span class="target-label">目标</span>
+    <span class="target-title" id="targetTitle">当前标签页</span>
+    <span class="target-url" id="targetUrl"></span>
+  </div>
+
+  <main class="log" id="log">
+    <div class="empty" id="empty">
+      <div class="empty-title">让它在网页上替你动手</div>
+      <div class="empty-sub">它会先截图看页面，然后用真实的鼠标键盘点击、输入、翻页。<br>点下面的示例，或者直接说你要做什么。</div>
+    </div>
+  </main>
+
+  <footer class="composer">
+    <div class="chips" id="chips">
+      <button class="chip" data-task="在 Bing 搜索「DeepSeek V4」，读前 3 条搜索结果并总结要点">Bing 搜索并总结</button>
+      <button class="chip" data-task="在当前页面找到分享图标并点击它；如果页面上确实没有，就告诉我你看到了哪些图标">点页面上的图标</button>
+      <button class="chip" data-task="总结当前页面的主要内容，用 5 条以内的要点">总结这个页面</button>
+      <button class="chip" data-task="在当前页面找到搜索框，搜索「人工智能」，然后告诉我结果">页面内搜索</button>
+    </div>
+    <div class="input-wrap">
+      <textarea id="input" rows="1" placeholder="要在网页上做什么？（Enter 开始，Shift+Enter 换行）"></textarea>
+    </div>
+    <div class="composer-bar">
+      <span class="meta" id="meta"></span>
+      <div class="spacer"></div>
+      <button id="btn-stop" class="btn ghost" hidden>停止</button>
+      <button id="btn-run" class="btn primary">开始</button>
+    </div>
+  </footer>
+
+  <div class="modal" id="modal" hidden>
+    <img id="modal-img" alt="页面截图">
+    <div class="modal-hint">点任意位置关闭</div>
+  </div>
+
+  <script type="module" src="panel.js"></script>
+</body>
+</html>
