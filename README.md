@@ -60,7 +60,17 @@ powershell -ExecutionPolicy Bypass -File tools\install-policy.ps1 -Browser chrom
 
 ### 方式二：上商店（Edge Add-ons 或 Chrome Web Store）
 
-`node tools/pack.mjs` 产出的 `dist/edge-browser-agent-store.zip` 就是上传包（30 个文件，不含测试和工具），**两个商店用同一个包**。
+`node tools/pack.mjs` 产出的 `dist/edge-browser-agent-store.zip` 就是上传包（31 个条目，不含测试和工具），**两个商店用同一个包**。
+
+资料已经备齐，在 [`store/`](store/)：
+
+| 文件 | 内容 |
+| --- | --- |
+| [store/README.md](store/README.md) | 从注册到提交的完整步骤 + 审核会被问什么 |
+| [store/listing.md](store/listing.md) | 简短/详细描述，直接复制 |
+| [store/privacy-policy.md](store/privacy-policy.md) | 隐私政策全文（发到 GitHub Pages 就能当 URL 用） |
+| [store/permissions.md](store/permissions.md) | 每个权限的理由，逐条复制 |
+| [store/screenshot-1280x800.png](store/screenshot-1280x800.png) | 商店截图 |
 
 | | Edge Add-ons | Chrome Web Store |
 | --- | --- | --- |

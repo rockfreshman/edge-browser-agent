@@ -8,6 +8,7 @@ import { startServer, connect, evaluateIn, findOurSw, launchEdge, cleanup, rando
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(HERE, '..', 'docs');
+const STORE = path.join(HERE, '..', 'store');
 
 async function shot(cdp, targetId, file) {
   const { data } = await cdp.send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false }, await sessionOf(cdp, targetId));
@@ -35,12 +36,21 @@ async function main() {
     const extId = new URL(sw.url).host;
 
     // 1) 先截一张网页图，当作侧边栏里的「观察结果」
-    const { targetId: pageTarget } = await cdp.send('Target.createTarget', { url: `${baseUrl}/page.html` });
-    await sleep(1200);
-    const pageSession = await sessionOf(cdp, pageTarget);
-    await cdp.send('Emulation.setDeviceMetricsOverride', { width: 900, height: 560, deviceScaleFactor: 1, mobile: false }, pageSession);
-    await sleep(400);
-    const { data: pageShot } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 70 }, pageSession);
+    //    优先复用 store/page-bg.png（备份标签页截出来是白的），没有再自己截
+    const bgPath = path.join(STORE, 'page-bg.png');
+    let shotDataUrl = null;
+    if (fs.existsSync(bgPath)) {
+      shotDataUrl = `data:image/png;base64,${fs.readFileSync(bgPath).toString('base64')}`;
+      log(`· 复用 ${bgPath}`);
+    } else {
+      const { targetId: pageTarget } = await cdp.send('Target.createTarget', { url: `${baseUrl}/page.html` });
+      await sleep(1500);
+      const pageSession = await sessionOf(cdp, pageTarget);
+      await sleep(1200);
+      const { data: pageShot } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 72 }, pageSession);
+      shotDataUrl = `data:image/jpeg;base64,${String(pageShot).replace(/[^A-Za-z0-9+/=]/g, '')}`;
+      log('· 用本地测试页当缩略图');
+    }
 
     // 2) 打开侧边栏页面，塞一点示例内容
     const { targetId: panelTarget } = await cdp.send('Target.createTarget', { url: `chrome-extension://${extId}/sidepanel/panel.html` });
@@ -55,6 +65,11 @@ async function main() {
       `(() => {
         const log = document.getElementById('log');
         document.getElementById('empty')?.remove();
+        document.querySelectorAll('.msg-error').forEach((n) => n.remove());
+        const title = document.getElementById('targetTitle');
+        if (title) title.textContent = 'DeepSeek V4 - 搜索 · Bing';
+        const url = document.getElementById('targetUrl');
+        if (url) url.textContent = 'https://www.bing.com/search?q=DeepSeek+V4';
         const add = (cls) => { const d = document.createElement('div'); d.className = 'block ' + cls; log.appendChild(d); return d; };
 
         const user = add('msg-user'); user.textContent = '在 Bing 搜索「DeepSeek V4」，读前 3 条结果并总结要点';
@@ -70,7 +85,7 @@ async function main() {
         const res = add('');
         const img = document.createElement('img');
         img.className = 'shot';
-        img.src = 'data:image/jpeg;base64,${String(pageShot).replace(/[^A-Za-z0-9+/=]/g, '')}';
+        img.src = '${shotDataUrl}';
         res.appendChild(img);
 
         const a2 = add('');
