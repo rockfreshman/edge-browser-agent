@@ -1,6 +1,6 @@
 # 浏览器助手 · Browser Agent
 
-一个 Edge 扩展，两种用法：
+一个 Chromium 扩展（**Edge / Chrome 通用**），两种用法：
 
 - **侧边栏内置助手**：模型看网页、自己决定点哪，全在扩展里跑。
 - **MCP 桥接**：把浏览器变成 MCP 工具集，opencode / DSH / Claude Code 这类 agent 直接驱动它（[说明](mcp/README.md)）。
@@ -13,62 +13,74 @@
 
 ## 一分钟装好
 
-1. 打开 `edge://extensions`，右上角打开「开发人员模式」。
+1. 打开 `edge://extensions`（Chrome 就是 `chrome://extensions`），右上角打开「开发人员模式」。
 2. 点「加载解压缩的扩展」，选中本目录（含 `manifest.json` 的那一层）。
 3. 扩展会自动打开设置页。里面预置了两个来源：**DeepSeek 官方** 和 **OpenCode Go**，给要用的那个填 API Key，点模型行上的「测」——它会先测文字，再用一张红圆图测「到底能不能收图片」，结果直接写回那个模型的「看图」勾选。
 4. 打开任意普通网页，点工具栏上的扩展图标（或按 `Ctrl+Shift+Y`），右侧出现「浏览器助手」。
 5. 在右上角选来源和模型，输入框里写要做什么，回车。
 
-第一次点击「开始」时，Edge 顶部会出现一条 **「正在调试此浏览器」** 的黄色提示条。这是 `chrome.debugger` 的固定提示，不是出错；任务结束（或点「停止」）后自动消失。
+第一次点击「开始」时，浏览器顶部会出现一条 **「正在调试此浏览器」** 的黄色提示条。这是 `chrome.debugger` 的固定提示，不是出错；任务结束（或点「停止」）后自动消失。
 
 ---
 
 ## 不想挂在开发者模式下？
 
-三条路，按「长期省事」排序：
+三条路，按「长期省事」排序（Edge / Chrome 都适用）：
 
 | 方式 | 要审核 | 要开发者模式 | 适合 |
 | --- | --- | --- | --- |
-| **Edge Add-ons 商店** | 要（1~3 天） | 不要 | 长期用、多台机器、自动更新 |
+| **浏览器商店**（Edge Add-ons 免费 / Chrome Web Store $5） | 要（1~3 天） | 不要 | 长期用、多台机器、自动更新 |
 | **企业策略强装本地 .crx** | 不要 | 不要 | 就自己这台机器，一条命令 |
 | **开发者模式加载目录** | 不要 | 要 | 改代码时（现在这个） |
 
 ### 方式一：策略强装（本机一条命令）
 
 ```powershell
-node tools/pack.mjs
-powershell -ExecutionPolicy Bypass -File tools\install-policy.ps1
+node tools\pack.mjs
+powershell -ExecutionPolicy Bypass -File tools\install-policy.ps1                  # Edge + Chrome 都装
+powershell -ExecutionPolicy Bypass -File tools\install-policy.ps1 -Browser chrome  # 只装 Chrome
 ```
 
-脚本只写 `HKCU`（当前用户），不需要管理员；它做三件事：
+脚本只写 `HKCU`（当前用户），不需要管理员；它给每个目标浏览器做三件事：
 
-1. `ExtensionInstallForcelist` → 让 Edge 静默安装 `dist/edge-browser-agent.crx`，并按 `dist/updates.xml` 检查更新；
+1. `ExtensionInstallForcelist` → 静默安装 `dist/edge-browser-agent.crx`，并按 `dist/updates.xml` 检查更新；
 2. `DeveloperToolsAvailabilityAllowlist` → **允许这个策略安装的扩展使用 CDP**；
 3. `DeveloperToolsAvailabilityBlocklist` → 放一条占位，把白名单限定在本扩展。
 
-第 2 条不是可选项：**Edge 149 起，策略强装的扩展默认不能访问 DevTools/CDP**，`chrome.debugger` 会直接失效——装上了、图标在、但一点就报错。UiPath 的浏览器自动化扩展也是这么配的（[官方文档](https://docs.uipath.com/studio/standalone/latest/user-guide/extension-for-edge-chromium)里 `DeveloperToolsAvailabilityAllowlist` 那一段）。
+第 2 条不是可选项：**Edge 149 起，策略强装的扩展默认不能访问 DevTools/CDP**，`chrome.debugger` 会直接失效——装上了、图标在、但一点就报错。Chrome 侧同理（同一条策略）。UiPath 的浏览器自动化扩展也是这么配的（[官方文档](https://docs.uipath.com/studio/standalone/latest/user-guide/extension-for-edge-chromium)里 `DeveloperToolsAvailabilityAllowlist` 那一段）。
 
-跑完完全退出 Edge 再打开，`edge://extensions` 里能看到它，`edge://policy` 里三条策略都显示 OK。
+跑完完全退出浏览器再打开，`edge://extensions` 里能看到它，`edge://policy` 里三条策略都显示 OK。
 
 脚本会把 `.crx` 和更新清单拷到 `%LOCALAPPDATA%\edge-browser-agent`，所以仓库挪位置、甚至删掉都不影响已装的那份。以后改了代码：`node tools/pack.mjs` → 再跑一遍安装脚本 → 重启 Edge 就自动升级。
 
 代价：`edge://extensions` 里会标「由你的组织管理」，策略期间不能自己删（要先用 `uninstall-policy.ps1` 撤策略）。
 撤销：`powershell -ExecutionPolicy Bypass -File tools\uninstall-policy.ps1`（会一并清掉 `%LOCALAPPDATA%` 里的副本）。
 
-### 方式二：上 Edge Add-ons 商店
+### 方式二：上商店（Edge Add-ons 或 Chrome Web Store）
 
-`node tools/pack.mjs` 产出的 `dist/edge-browser-agent-store.zip` 就是上传包（30 个文件，不含测试和工具）。
+`node tools/pack.mjs` 产出的 `dist/edge-browser-agent-store.zip` 就是上传包（30 个文件，不含测试和工具），**两个商店用同一个包**。
 
-- 注册 [Partner Center](https://partner.microsoft.com/dashboard/microsoftedge/) 的 Edge 计划，**提交免费**，不需要 Domain 账号，个人 MSA 就行；
-- 审核通常 1~3 个工作日，更新也要再审；
+| | Edge Add-ons | Chrome Web Store |
+| --- | --- | --- |
+| 注册费 | 免费 | $5 一次性 |
+| 审核 | 1~3 个工作日 | 1~3 个工作日 |
+| `debugger` | 人工审核 | 人工审核 |
+
 - `debugger` 权限必然进人工审核。能过——UiPath 那种浏览器自动化扩展就带着它上架了——但**必须写清楚用途**：为什么需要调试协议（发真实鼠标键盘事件、截图）、为什么需要 `<all_urls>`（用户当前在哪页就要操作哪页）、数据去了哪（只发给你自己配的模型服务）；
-- 商店还要一个隐私政策 URL 和至少一张 1280×800 截图。
+- 还需要一个隐私政策 URL 和至少一张 1280×800 截图。
 
 ### 方式三：继续用开发者模式
 
-改代码最快，`dist/stage` 每改一次重跑 `node tools/pack.mjs` 就行。代价是每次 Edge 重启会有「开发者模式扩展」提示条，某些版本会直接禁用。
+改代码最快，`dist/stage` 每改一次重跑 `node tools/pack.mjs` 就行。代价是每次浏览器重启会有「开发者模式扩展」提示条，某些版本会直接禁用。
 
 > `dist/edge-browser-agent.pem` 是签名密钥，它决定扩展 ID。想换机器后保持同一个 ID（同一份策略、同一套设置）就把它带上；丢了只能重新签、ID 会变、策略得重写。
+
+### Chrome 的两点差异
+
+1. **Chrome 品牌版不认 `--load-extension`。** 实测 Chrome 158：命令行加载未打包扩展会被静默忽略，`--disable-extensions-except` 还会直接打印 `not allowed in Google Chrome, ignoring`。手动在 `chrome://extensions` 里「加载解压缩的扩展」不受影响；自动化测试要么跑 Edge，要么用 [Chrome for Testing](https://googlechromelabs.github.io/chrome-for-testing/)。
+2. **内部页前缀不同**（`chrome://` vs `edge://`），以及提示条文案里的浏览器名——这两处由 [`src/platform.js`](src/platform.js) 统一处理，其余代码不需要分叉。
+
+功能上没有差异：`sidePanel`、`offscreen`、`debugger` 都是 Chromium 标准 API。
 
 ---
 

@@ -2,7 +2,7 @@
 
 const ATTACH_HINTS = [
   [/another debugger is already attached/i, '这个标签页已经连着一个调试器（多半是 F12 DevTools 开着）。请先关掉 DevTools 再运行。'],
-  [/cannot access a chrome|not allowed/i, 'Edge 不允许在内部页面上使用调试器，请切换到普通网页。'],
+  [/cannot access a chrome|not allowed/i, '浏览器不允许在内部页面上使用调试器，请切换到普通网页。'],
   [/no tab with given id/i, '标签页已经关闭了。'],
   [/detached/i, '调试器被断开了（页面跳转或被其他工具接管）。'],
 ];

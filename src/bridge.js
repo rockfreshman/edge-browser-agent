@@ -6,6 +6,7 @@ import { createPage } from './page.js';
 import { captureViewport, cropImage } from './capture.js';
 import { executeTool } from './tools.js';
 import { getSettings } from './settings.js';
+import { BROWSER, isRestrictedUrl } from './platform.js';
 
 const TOOL_MAP = {
   browser_observe: 'observe',
@@ -23,7 +24,6 @@ const TOOL_MAP = {
   browser_wait: 'wait',
 };
 
-const RESTRICTED = /^(chrome|edge|about|devtools|view-source|chrome-extension|edge-extension|extension):/i;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 class Bridge {
@@ -58,18 +58,18 @@ class Bridge {
     } else {
       lines.push('还没接管标签页。第一条操作命令会自动接管当前活动的普通网页。');
     }
-    lines.push('注意：接管期间 Edge 顶部会有「正在调试此浏览器」提示条；这条通道和侧边栏的内置助手不能同时占用同一个标签页。');
+    lines.push(`注意：接管期间 ${BROWSER} 顶部会有「正在调试此浏览器」提示条；这条通道和侧边栏的内置助手不能同时占用同一个标签页。`);
     return { ok: true, text: lines.join('\n') };
   }
 
   async attachActiveTab() {
     if (this.cdp.attached) return this.cdp.tabId;
 
-    const usable = (tabs) => tabs.find((t) => t.id != null && !RESTRICTED.test(t.url || ''));
+    const usable = (tabs) => tabs.find((t) => t.id != null && t.url && !isRestrictedUrl(t.url));
     let tab = usable(await chrome.tabs.query({ active: true, lastFocusedWindow: true }).catch(() => []));
     if (!tab) tab = usable(await chrome.tabs.query({ active: true, currentWindow: true }).catch(() => []));
     if (!tab) tab = usable(await chrome.tabs.query({}).catch(() => []));
-    if (!tab?.id) throw new Error('找不到可操作的普通网页，请先在 Edge 里打开一个页面');
+    if (!tab?.id) throw new Error(`找不到可操作的普通网页，请先在 ${BROWSER} 里打开一个页面`);
 
     await this.cdp.attach(tab.id);
     this.state.currentTabId = tab.id;

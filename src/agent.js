@@ -4,10 +4,11 @@ import { CdpSession } from './cdp.js';
 import { createPage } from './page.js';
 import { TOOL_DEFS, executeTool } from './tools.js';
 import { chatStream, ApiError } from './deepseek.js';
+import { BROWSER } from './platform.js';
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const SYSTEM_PROMPT = `你是「浏览器助手」，通过 Chrome DevTools Protocol 直接操作用户的 Microsoft Edge 浏览器。你能看见当前标签页的截图，并用真实的鼠标、键盘事件操作它。
+const SYSTEM_PROMPT = `你是「浏览器助手」，通过 Chrome DevTools Protocol 直接操作用户的 ${BROWSER} 浏览器。你能看见当前标签页的截图，并用真实的鼠标、键盘事件操作它。
 
 # 你的工作循环
 1. 调用 observe 看页面。它返回：截图（图像像素 = CSS 像素，左上角是 (0,0)）、页面概况、以及可交互元素清单。

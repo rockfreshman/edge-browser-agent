@@ -26,7 +26,7 @@ const EDGE =
 
 const INCLUDE_FILES = ['manifest.json', 'background.js', 'offscreen.html', 'offscreen.js'];
 const INCLUDE_DIRS = {
-  src: ['agent.js', 'bridge.js', 'capture.js', 'cdp.js', 'deepseek.js', 'keys.js', 'page.js', 'selftest.js', 'settings.js', 'tools.js', 'vision.js'],
+  src: ['agent.js', 'bridge.js', 'capture.js', 'cdp.js', 'deepseek.js', 'keys.js', 'page.js', 'platform.js', 'selftest.js', 'settings.js', 'tools.js', 'vision.js'],
   sidepanel: null,
   options: null,
   icons: null,

@@ -1,7 +1,7 @@
 // 端到端自测：真的启动一个 Edge、装上扩展、开一个测试页，再用 CDP 输入事件去点它。
 // 运行：node tests/e2e.mjs [--headed]
 
-import { sleep, ROOT, EDGE, startServer, connect, evaluateIn, findOurSw, launchEdge, cleanup, randomPort, printChecks, log } from './harness.mjs';
+import { sleep, ROOT, BROWSER_PATH, BROWSER_NAME, startServer, connect, evaluateIn, findOurSw, launchEdge, cleanup, randomPort, printChecks, log } from './harness.mjs';
 
 async function smokePanel(cdp, extId) {
   const { targetId } = await cdp.send('Target.createTarget', { url: `chrome-extension://${extId}/sidepanel/panel.html` });
@@ -49,8 +49,8 @@ async function smokeOptions(cdp, extId) {
 }
 
 async function main() {
-  if (!EDGE) throw new Error('找不到 msedge.exe，可以用 EDGE_PATH 环境变量指定');
-  log(`Edge: ${EDGE}`);
+  if (!BROWSER_PATH) throw new Error('找不到浏览器，可以用 BROWSER_PATH 指定 chrome.exe / msedge.exe');
+  log(`${BROWSER_NAME}: ${BROWSER_PATH}`);
   log(`扩展: ${ROOT}`);
 
   const { server, port: httpPort } = await startServer();

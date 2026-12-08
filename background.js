@@ -8,7 +8,7 @@ const enablePanelOnActionClick = () => {
   try {
     chrome.sidePanel?.setPanelBehavior?.({ openPanelOnActionClick: true })?.catch?.(() => {});
   } catch {
-    /* 老版本 Edge 没有 sidePanel API */
+    /* 老版本浏览器没有 sidePanel API */
   }
 };
 
@@ -60,7 +60,7 @@ async function applyBridge() {
   const settings = await getSettings();
   if (settings.bridge.enabled) {
     const ok = await ensureOffscreen();
-    if (!ok) return { ok: false, error: 'offscreen 文档创建失败（浏览器版本太老？需要 Edge 116+）' };
+    if (!ok) return { ok: false, error: 'offscreen 文档创建失败（浏览器版本太老？需要 Chromium 116+）' };
     await pushBridgeConfig();
     return { ok: true, enabled: true };
   }

@@ -11,12 +11,21 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 export const ROOT = path.resolve(HERE, '..');
 export const FIXTURES = path.join(HERE, 'fixtures');
-export const EDGE =
-  process.env.EDGE_PATH ||
-  [
-    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
-    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
-  ].find((p) => fs.existsSync(p));
+
+const CANDIDATES = [
+  'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe',
+  'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+  'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+];
+
+/** 默认 Edge，设置 BROWSER_PATH 可以换成 Chrome / Chromium。 */
+export const BROWSER_PATH =
+  process.env.BROWSER_PATH || process.env.EDGE_PATH || CANDIDATES.find((p) => fs.existsSync(p));
+export const BROWSER_NAME = path.basename(BROWSER_PATH || 'browser').replace(/\.exe$/i, '');
 
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -157,7 +166,7 @@ export async function findOurSw(cdp, probe = '__browserAgentSelfTest', timeoutMs
 }
 
 export async function launchEdge({ port, headed = false, extPath = ROOT }) {
-  if (!EDGE) throw new Error('找不到 msedge.exe，可以用 EDGE_PATH 环境变量指定');
+  if (!BROWSER_PATH) throw new Error('找不到浏览器，可以用 BROWSER_PATH 环境变量指定 chrome.exe / msedge.exe');
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'edge-agent-'));
   const args = [
     `--user-data-dir=${profile}`,
@@ -172,8 +181,8 @@ export async function launchEdge({ port, headed = false, extPath = ROOT }) {
     'about:blank',
   ];
   if (!headed) args.unshift('--headless=new');
-  log(`启动 Edge（${headed ? '有界面' : '无头'}），调试端口 ${port}，扩展目录 ${path.basename(extPath)}`);
-  const child = spawn(EDGE, args, { stdio: 'ignore' });
+  log(`启动 ${BROWSER_NAME}（${headed ? '有界面' : '无头'}），调试端口 ${port}，扩展目录 ${path.basename(extPath)}`);
+  const child = spawn(BROWSER_PATH, args, { stdio: 'ignore' });
   return { child, profile, port };
 }
 

@@ -1,5 +1,6 @@
 import { getSettings, saveSettings } from '../src/settings.js';
 import { BrowserAgent } from '../src/agent.js';
+import { BROWSER, isRestrictedUrl } from '../src/platform.js';
 
 const $ = (id) => document.getElementById(id);
 const els = {
@@ -30,8 +31,6 @@ const state = {
   timer: null,
   pinnedTabId: null,
 };
-
-const RESTRICTED = /^(chrome|edge|about|devtools|view-source|chrome-extension|edge-extension|extension):/i;
 
 /* ------------------------------------------------------------------ 工具函数 */
 
@@ -438,8 +437,8 @@ async function run() {
     addError('找不到当前标签页。');
     return;
   }
-  if (RESTRICTED.test(tab.url || '')) {
-    addError('这个页面 Edge 不允许扩展操作（设置页 / 扩展商店 / 内部页）。先切到一个普通网页。');
+  if (isRestrictedUrl(tab.url || '')) {
+    addError(`这个页面 ${BROWSER} 不允许扩展操作（设置页 / 扩展商店 / 内部页）。先切到一个普通网页。`);
     return;
   }
 
