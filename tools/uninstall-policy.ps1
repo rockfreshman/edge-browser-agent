@@ -1,21 +1,54 @@
 ﻿# 撤销策略安装，并清掉 %LOCALAPPDATA%\edge-browser-agent 里的副本。
-#   powershell -ExecutionPolicy Bypass -File tools\uninstall-policy.ps1              # 两个浏览器都撤
+#   powershell -ExecutionPolicy Bypass -File tools\uninstall-policy.ps1
 #   powershell -ExecutionPolicy Bypass -File tools\uninstall-policy.ps1 -Browser chrome
+#   powershell -ExecutionPolicy Bypass -File tools\uninstall-policy.ps1 -Machine      # 撤销 HKLM 那份
 # 注意：本文件必须存成「UTF-8 with BOM」（PowerShell 5.1 按 ANSI 读无 BOM 的中文会解析失败）。
 
 param(
     [ValidateSet('edge', 'chrome', 'both')]
     [string]$Browser = 'both',
+    [switch]$Machine,
     [switch]$KeepFiles
 )
 
 $ErrorActionPreference = 'Stop'
 
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+$isAdmin = (New-Object Security.Principal.WindowsPrincipal($identity)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+
+$needElevation = $Machine -or -not (Test-Path 'HKCU:\Software\Policies')
+if (-not $isAdmin -and -not $Machine) {
+    $writable = $false
+    try {
+        $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Policies', $true)
+        if ($k) { $k.Close(); $writable = $true }
+    } catch {
+        $writable = $false
+    }
+    $needElevation = -not $writable
+}
+
+if ($needElevation -and -not $isAdmin) {
+    Write-Host ''
+    Write-Host '  删除策略同样需要管理员权限，马上弹 UAC。' -ForegroundColor Yellow
+    $argLine = '-NoProfile -ExecutionPolicy Bypass -NoExit -File "{0}" -Browser {1}' -f $PSCommandPath, $Browser
+    if ($Machine) { $argLine += ' -Machine' }
+    if ($KeepFiles) { $argLine += ' -KeepFiles' }
+    Start-Process -FilePath 'powershell.exe' -Verb RunAs -ArgumentList $argLine -WorkingDirectory $PWD.Path
+    exit 0
+}
+
+$hive = if ($Machine) { 'HKLM' } else { 'HKCU' }
 $policyRoots = [ordered]@{
-    edge   = 'HKCU:\Software\Policies\Microsoft\Edge'
-    chrome = 'HKCU:\Software\Policies\Google\Chrome'
+    edge   = "${hive}:\Software\Policies\Microsoft\Edge"
+    chrome = "${hive}:\Software\Policies\Google\Chrome"
 }
 $targets = if ($Browser -eq 'both') { @('edge', 'chrome') } else { @($Browser) }
+
+Write-Host ''
+Write-Host "  运行身份: $($identity.Name)$(if ($isAdmin) { ' (已提权)' })"
+Write-Host "  清理位置: $hive\Software\Policies"
+Write-Host ''
 
 $keys = @('ExtensionInstallForcelist', 'DeveloperToolsAvailabilityAllowlist', 'DeveloperToolsAvailabilityBlocklist')
 
