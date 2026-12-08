@@ -29,11 +29,13 @@
 
 | 方式 | 要审核 | 要开发者模式 | 适合 |
 | --- | --- | --- | --- |
-| **浏览器商店**（Edge Add-ons 免费 / Chrome Web Store $5） | 要（1~3 天） | 不要 | 长期用、多台机器、自动更新 |
-| **企业策略强装本地 .crx** | 不要 | 不要 | 就自己这台机器，一条命令 |
+| **浏览器商店**（Edge Add-ons 免费 / Chrome Web Store $5） | 要（1~3 天） | 不要 | **个人机器唯一稳的路** |
+| **企业策略强装本地 .crx** | 不要 | 不要 | 只在受管理的 Windows 上有效 |
 | **开发者模式加载目录** | 不要 | 要 | 改代码时（现在这个） |
 
-### 方式一：策略强装（本机一条命令）
+> **先说结论里的坑**：策略安装不是「个人机器也能用」的捷径。Chromium 的硬规则是——Windows 必须加入 AD 域、Azure AD join、或注册 CBCM，否则**拒绝**用策略安装商店之外的扩展。`chrome://policy` 里那条会显示 `[BLOCKED]`，扩展一点都装不上。脚本现在会先检查这台机器是否受管理，不满足就直接劝你去商店。
+
+### 方式一：策略强装（仅限受管理的 Windows）
 
 ```powershell
 node tools\pack.mjs
@@ -41,7 +43,7 @@ powershell -ExecutionPolicy Bypass -File tools\install-policy.ps1               
 powershell -ExecutionPolicy Bypass -File tools\install-policy.ps1 -Browser chrome  # 只装 Chrome
 ```
 
-脚本只写 `HKCU`（当前用户），不需要管理员；它给每个目标浏览器做三件事：
+脚本默认写 `HKCU`（当前用户）；如果这个键被系统锁成只读，它会自己弹 UAC 提权。它给每个目标浏览器做三件事：
 
 1. `ExtensionInstallForcelist` → 静默安装 `dist/edge-browser-agent.crx`，并按 `dist/updates.xml` 检查更新；
 2. `DeveloperToolsAvailabilityAllowlist` → **允许这个策略安装的扩展使用 CDP**；

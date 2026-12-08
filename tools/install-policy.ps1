@@ -20,7 +20,8 @@ param(
     [ValidateSet('edge', 'chrome', 'both')]
     [string]$Browser = 'both',
     [switch]$Machine,
-    [switch]$DryRun
+    [switch]$DryRun,
+    [switch]$Force
 )
 
 $ErrorActionPreference = 'Stop'
@@ -34,6 +35,41 @@ if (-not (Test-Path $crxSrc)) { throw "找不到 $crxSrc —— 先跑 node tool
 
 $id = ([xml](Get-Content $xmlSrc -Raw)).gupdate.app.appid
 if (-not $id) { throw 'updates.xml 里没有 appid' }
+
+# ---------------------------------------------------------------- 受管理设备检查
+# Chromium 的硬规则：Windows 必须是「加入 AD 域 / Azure AD join / 注册 CBCM」之一，
+# 否则拒绝用策略安装商店之外的扩展，chrome://policy 里那条会变成 [BLOCKED]。
+$cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
+$domainJoined = [bool]($cs -and $cs.PartOfDomain)
+$azureAd = $false
+try {
+    $azureAd = ((dsregcmd /status 2>$null | Out-String) -match 'AzureAdJoined\s*:\s*YES')
+} catch {
+    $azureAd = $false
+}
+$cbcm = $false
+try {
+    $cm = Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Google\Chrome' -ErrorAction SilentlyContinue
+    $cbcm = [bool]($cm -and $cm.CloudManagementEnrollmentToken)
+} catch {
+    $cbcm = $false
+}
+$managed = $domainJoined -or $azureAd -or $cbcm
+
+if (-not $managed) {
+    Write-Host ''
+    Write-Host '  ✗ 这台机器不是「受管理的 Windows」：' -ForegroundColor Red
+    Write-Host ("      AD 域: {0}   Azure AD join: {1}   CBCM: {2}" -f $domainJoined, $azureAd, $cbcm)
+    Write-Host ''
+    Write-Host '  Chromium（Chrome 和 Edge 都一样）只允许受管理的 Windows 用策略安装' -ForegroundColor Yellow
+    Write-Host '  「商店之外」的扩展。硬写进去的结果是 chrome://policy 里那条显示' -ForegroundColor Yellow
+    Write-Host '  [BLOCKED]，扩展根本装不上。' -ForegroundColor Yellow
+    Write-Host ''
+    Write-Host '  个人机器请改用商店：Edge Add-ons（免费）或 Chrome Web Store（$5 一次性）。'
+    Write-Host '  确实要试，加 -Force。'
+    Write-Host ''
+    if (-not $Force) { exit 2 }
+}
 
 # ---------------------------------------------------------------- 权限
 $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
