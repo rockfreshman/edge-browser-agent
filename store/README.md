@@ -49,7 +49,13 @@ node tools\pack.mjs
 
 ### 4. 隐私政策
 
-把 `store/privacy-policy.md` 发到一个公开 URL（GitHub Pages 最省事），把 URL 填进表单。
+已经发布好了，直接用这个 URL：
+
+```
+https://rockfreshman.github.io/edge-browser-agent/privacy.html
+```
+
+源文件是 `docs/privacy.md`，改完推上去几十秒自动重建（Pages 配置：main 分支 /docs）。
 
 ### 5. 截图
 

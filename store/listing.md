@@ -57,12 +57,13 @@ MIT 许可，代码在 https://github.com/rockfreshman/edge-browser-agent
 
 ## 隐私政策 URL
 
-把 `store/privacy-policy.md` 的内容发布到一个公开 URL。最省事的做法是开 GitHub Pages：
+已发布在 GitHub Pages（源文件 `docs/privacy.md`，推送后几十秒自动重建）：
 
-1. 仓库 Settings → Pages → Source 选 `main` / `/docs`（或新建 `docs/privacy.md`）
-2. 得到 `https://rockfreshman.github.io/edge-browser-agent/...`
+```
+https://rockfreshman.github.io/edge-browser-agent/privacy.html
+```
 
-也可以直接贴到 GitHub 的 Gist，用它的 raw 链接。
+直接填进表单即可。
 
 ## 提交时会被问到的几个问题
 

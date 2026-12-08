@@ -72,6 +72,8 @@ powershell -ExecutionPolicy Bypass -File tools\install-policy.ps1 -Browser chrom
 | [store/permissions.md](store/permissions.md) | 每个权限的理由，逐条复制 |
 | [store/screenshot-1280x800.png](store/screenshot-1280x800.png) | 商店截图 |
 
+隐私政策已经发布：<https://rockfreshman.github.io/edge-browser-agent/privacy.html>（源文件 `docs/privacy.md`）。
+
 | | Edge Add-ons | Chrome Web Store |
 | --- | --- | --- |
 | 注册费 | 免费 | $5 一次性 |
