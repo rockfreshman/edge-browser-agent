@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "浏览器助手 · Browser Agent",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "让模型看见当前网页并用真实的鼠标键盘操作浏览器（Edge / Chrome）：截图观察 + CDP 输入事件。",
   "minimum_chrome_version": "116",
   "permissions": ["debugger", "tabs", "sidePanel", "storage", "offscreen"],

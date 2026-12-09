@@ -63,6 +63,15 @@
       </label>
 
       <label class="field">
+        <span class="label">后台工作</span>
+        <span class="control inline">
+          <input id="background" type="checkbox">
+          <span class="inline-text">任务期间不抢前台，你可以切到别的标签页</span>
+        </span>
+        <span class="hint">后台标签页可能拿不到画面，会自动退化成「元素清单 + 正文」；需要看图时切回该标签页再 observe。图标类操作（click_icon）在后台用不了。</span>
+      </label>
+
+      <label class="field">
         <span class="label">动作后等待</span>
         <span class="control"><input id="settleMs" type="number" min="0" max="3000" step="50"> <span class="unit">ms</span></span>
         <span class="hint">每个动作后等页面稳定多久。慢网站可以调到 800~1200。</span>

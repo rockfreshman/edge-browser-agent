@@ -353,7 +353,7 @@ function formatElementLine(item) {
   return parts.join(' ');
 }
 
-function formatObservation(info, shot, outline, tabs) {
+function formatObservation(info, shot, outline, tabs, { shotError = '' } = {}) {
   const lines = [];
   if (tabs?.length) {
     const shown = tabs.slice(0, 8).map((t) => `${t.active ? '*' : ''}${t.id} "${(t.title || '').slice(0, 28)}"`);
@@ -361,10 +361,15 @@ function formatObservation(info, shot, outline, tabs) {
   }
   lines.push(`【页面】${info.title || '(无标题)'}`);
   lines.push(`【地址】${info.url}`);
-  const scaleNote = shot.scale !== 1 ? `（截图缩放到 ${shot.width}×${shot.height}，点击坐标按这个尺寸给）` : '';
+  const scaleNote = shot && shot.scale !== 1 ? `（截图缩放到 ${shot.width}×${shot.height}，点击坐标按这个尺寸给）` : '';
   lines.push(
     `【视口】${info.innerWidth}×${info.innerHeight} 滚动 (${info.scrollX},${info.scrollY})/文档高 ${info.docHeight} 状态 ${info.readyState}${scaleNote}`,
   );
+  if (!shot) {
+    lines.push(
+      `【截图】这一轮没有画面${shotError ? `（${shotError}）` : ''}：标签页在后台。可以继续用元素清单和 read_text；要看画面就把这个标签页切回前台再 observe。`,
+    );
+  }
   if (info.focus) {
     lines.push(`【焦点】${info.focus.tag}${info.focus.type ? `[${info.focus.type}]` : ''} "${info.focus.name}"${info.focus.value ? ` = "${info.focus.value}"` : ''}`);
   }
@@ -386,6 +391,8 @@ async function currentTabs() {
 // 后台标签页在无头/最小化窗口里可能不产帧，Page.captureScreenshot 会一直挂着。
 // 截图前把目标标签页放到前台。
 async function ensureFrontTab(ctx) {
+  // 后台模式：用户可能正在别的标签页上工作，绝不把他切回来。
+  if (ctx.settings?.background) return;
   const tabId = ctx.state.currentTabId;
   if (tabId == null || typeof chrome === 'undefined' || !chrome.tabs?.update) return;
   try {
@@ -403,8 +410,21 @@ async function toolObserve(ctx) {
   await ensureFrontTab(ctx);
   const info = await ctx.page.info();
   ctx.state.info = info;
-  const shot = await captureViewport(ctx.cdp, { maxWidth: 2560, grid: ctx.settings.drawGrid });
-  ctx.state.shotScale = shot.scale;
+  let shot = null;
+  let shotError = '';
+  try {
+    shot = await captureViewport(ctx.cdp, {
+      maxWidth: 2560,
+      grid: ctx.settings.drawGrid,
+      // 后台模式别让截图挂太久：拿不到就降级成纯文字观察。
+      timeoutMs: ctx.settings.background ? 6000 : 30000,
+    });
+    ctx.state.shotScale = shot.scale;
+  } catch (e) {
+    if (!ctx.settings?.background) throw e;
+    shot = null;
+    shotError = String(e?.message || e);
+  }
   let outline = null;
   if (ctx.settings.showOutline) {
     outline = await ctx.page.outline(ELEMENT_LIMIT);
@@ -415,9 +435,15 @@ async function toolObserve(ctx) {
   const tabs = await currentTabs().catch(() => []);
   return {
     ok: true,
-    text: formatObservation(info, shot, outline, tabs),
-    image: shot.dataUrl,
-    meta: { width: shot.width, height: shot.height, scale: shot.scale, elements: outline?.items.length || 0 },
+    text: formatObservation(info, shot, outline, tabs, { shotError }),
+    image: shot?.dataUrl,
+    meta: {
+      width: shot?.width || 0,
+      height: shot?.height || 0,
+      scale: shot?.scale || 1,
+      elements: outline?.items.length || 0,
+      background: ctx.settings.background === true,
+    },
   };
 }
 
@@ -443,7 +469,20 @@ async function toolClickIcon(ctx, args) {
   await ensureFrontTab(ctx);
   const info = await ctx.page.info();
   ctx.state.info = info;
-  const shot = await captureViewport(ctx.cdp, { maxWidth: 2560, grid: false });
+  let shot = null;
+  try {
+    shot = await captureViewport(ctx.cdp, {
+      maxWidth: 2560,
+      grid: false,
+      timeoutMs: ctx.settings.background ? 6000 : 30000,
+    });
+  } catch (e) {
+    if (!ctx.settings?.background) throw e;
+    return {
+      ok: false,
+      text: '后台标签页拿不到截图，click_icon 用不了。可以改用 observe 清单里的 ref 直接点，或者把这个标签页切回前台再试。',
+    };
+  }
   ctx.state.shotScale = shot.scale;
 
   let feedback = null;

@@ -26,6 +26,7 @@ const SYSTEM_PROMPT = `你是「浏览器助手」，通过 Chrome DevTools Prot
 
 # 行为准则
 - 不要臆测页面内容：没看过就 observe，做完就确认效果。一次不要连发多个互不相关的动作。
+- 如果 observe 说「这一轮没有画面」（用户开了后台模式、标签页在后台），不要反复重试截图：用元素清单 + read_text 继续；确实需要看画面时，用 ask_user 请用户切回该标签页。
 - 页面还在加载时（readyState 不是 complete、或截图里是骨架屏/空框），用 wait 等一会儿再 observe。
 - 涉及钱、账号、不可逆的操作用前，先 ask_user 问一次（支付、下单、删除、注销、转账、改密码、发送消息给他人）。
 - 不要输入密码，除非用户把密码原样给了你；遇到登录墙、验证码、扫码、人机验证，用 ask_user 请用户处理。
@@ -115,8 +116,14 @@ export class BrowserAgent {
     };
 
     try {
-      this.emit('status', { text: '正在连接标签页…' });
+      this.emit('status', { text: this.settings.background ? '正在连接标签页（后台模式，不会抢你的前台）…' : '正在连接标签页…' });
       await this.cdp.attach(tabId);
+      if (this.settings.background) {
+        // 后台模式：让页面以为自己在前台，避免定时器/动画被节流；再尽力让它保持 active 生命周期。
+        // 这两条都是「能成就成」，不支持就继续跑。
+        await this.cdp.send('Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
+        await this.cdp.send('Page.setWebLifecycleState', { state: 'active' }).catch(() => {});
+      }
       if (!this.vision) {
         this.emit('status', { text: '当前模型不支持图片输入，已切换到纯文字模式（元素清单 + 正文）。' });
       }
@@ -125,7 +132,7 @@ export class BrowserAgent {
       if (!first.ok) throw new Error(first.text);
 
       const userContent = [{ type: 'text', text: `任务：${task}\n\n这是当前页面的初始观察：\n\n${first.text}` }];
-      if (this.vision) userContent.push({ type: 'image_url', image_url: { url: first.image, detail: 'high' } });
+      if (this.vision && first.image) userContent.push({ type: 'image_url', image_url: { url: first.image, detail: 'high' } });
       this.emit('result', { id: 'initial', name: 'observe', ok: true, text: first.text, image: first.image, initial: true });
 
       this.messages = [

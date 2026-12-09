@@ -53,6 +53,9 @@ export const DEFAULTS = Object.freeze({
   showOutline: true,
   drawGrid: false,
   confirmRisky: true,
+  // 后台工作：任务期间不把目标标签页切到前台，用户可以继续用别的标签页。
+  // 代价是后台标签页不一定产帧，截图失败时自动退化成「元素清单 + 正文」。
+  background: false,
   settleMs: 400,
   bridge: { enabled: false, port: 8766, token: '' },
 });
@@ -166,6 +169,7 @@ export function normalizeSettings(stored = {}) {
   merged.showOutline = merged.showOutline !== false;
   merged.drawGrid = merged.drawGrid === true;
   merged.confirmRisky = merged.confirmRisky !== false;
+  merged.background = merged.background === true;
 
   const rawBridge = stored.bridge && typeof stored.bridge === 'object' ? stored.bridge : {};
   merged.bridge = {

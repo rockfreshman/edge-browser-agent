@@ -270,6 +270,7 @@ function fillScalars(settings) {
   $('showOutline').checked = settings.showOutline;
   $('drawGrid').checked = settings.drawGrid;
   $('confirmRisky').checked = settings.confirmRisky;
+  $('background').checked = settings.background === true;
   $('settleMs').value = settings.settleMs;
   $('thinking').checked = settings.thinking;
   $('thinkingEffort').value = settings.thinkingEffort;
@@ -342,6 +343,7 @@ async function save() {
     showOutline: $('showOutline').checked,
     drawGrid: $('drawGrid').checked,
     confirmRisky: $('confirmRisky').checked,
+    background: $('background').checked,
     settleMs: Number($('settleMs').value) || 0,
     thinking: $('thinking').checked,
     thinkingEffort: $('thinkingEffort').value,

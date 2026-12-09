@@ -1,5 +1,13 @@
 // 截图 + 缩放 + 可选坐标网格。全部走 OffscreenCanvas，service worker 和侧边栏都能用。
 
+function withTimeout(promise, ms, message) {
+  let timer = null;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error(message)), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 function base64ToBytes(b64) {
   const bin = atob(b64);
   const len = bin.length;
@@ -97,12 +105,15 @@ export async function cropImage(dataUrl, rect, { padding = 16, scale = 4, maxSid
  * 截取当前视口。
  * 返回的图片尺寸 = CSS 视口尺寸（除非超过 maxWidth，此时 scale < 1 并给出换算比例）。
  */
-export async function captureViewport(cdp, { maxWidth = 2560, grid = false, quality = 0.85 } = {}) {
-  const shot = await cdp.send('Page.captureScreenshot', {
+export async function captureViewport(cdp, { maxWidth = 2560, grid = false, quality = 0.85, timeoutMs = 30000 } = {}) {
+  // 后台标签页可能一直不产帧：CDP 会挂到超时，所以这里显式限时，交给调用方降级。
+  const capture = cdp.send('Page.captureScreenshot', {
     format: 'png',
     fromSurface: true,
     captureBeyondViewport: false,
   });
+  capture.catch(() => {});
+  const shot = await withTimeout(capture, timeoutMs, '截图超时：标签页可能不在前台（后台标签页不产帧）');
   if (!shot?.data) throw new Error('截图失败：CDP 没有返回图像数据');
 
   let metrics = null;

@@ -62,7 +62,7 @@ if (args.help) {
 
 const PORT = Number(args.port || process.env.EDGE_AGENT_PORT || 8766);
 const TOKEN = typeof args.token === 'string' ? args.token : process.env.EDGE_AGENT_TOKEN || '';
-const VERSION = '0.2.0';
+const VERSION = '0.3.0';
 
 /* ------------------------------------------------------------------ 工具表 */
 
